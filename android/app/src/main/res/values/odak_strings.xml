@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="odak_acc_desc">Odak modu, oturum sırasında kilitli bir uygulama açılınca seni sayaç ekranına döndürmek ve telefonu açtığında sayacı göstermek için bu izni kullanır. Ekrandaki içeriği kaydetmez, hiçbir yere göndermez.</string>
+    <color name="odak_bg">#0E1012</color>
+</resources>

@@ -1,0 +1,20 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Flutter debug araçları için -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application>
+        <!-- Sadece testler: release APK'da yok -->
+        <receiver
+            android:name=".TestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="odak.T_START" />
+                <action android:name="odak.T_END" />
+                <action android:name="odak.T_BREAK" />
+                <action android:name="odak.T_ENDBREAK" />
+                <action android:name="odak.T_ADV" />
+                <action android:name="odak.T_RESET" />
+                <action android:name="odak.T_STATE" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
