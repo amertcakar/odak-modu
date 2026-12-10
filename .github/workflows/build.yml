@@ -112,3 +112,25 @@ jobs:
         with:
           name: e2e-rapor
           path: e2e-out
+
+  yayinla:
+    name: Testten geçen APK'yı yayınla
+    needs: [test-ve-apk, emulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: odak-modu-apk
+
+      - name: Sürüm oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv app-release.apk odak-modu.apk
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" odak-modu.apk -R "${{ github.repository }}" \
+            --title "Odak modu $TAG" \
+            --notes "Arayüz, mantık ve emülatör stres testlerinin hepsinden geçen sürüm." \
+            --latest

@@ -178,9 +178,6 @@ void main() {
     g = await t.startGesture(t.getCenter(h));
     for (var i = 0; i < 16; i++) {
       await t.pump(const Duration(milliseconds: 200));
-      final fb = find.byType(FractionallySizedBox).evaluate();
-      // ignore: avoid_print
-      print('BASILI ${i * 200}ms dolum=${fb.isEmpty ? '-' : (fb.first.widget as FractionallySizedBox).widthFactor} busy=$actionBusy calls=${fake.calls.where((c) => c != 'state').toList()}');
     }
     await g.up();
     await t.pump(const Duration(seconds: 1));
@@ -197,9 +194,6 @@ void main() {
     for (var i = 0; i < 5; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
-    final texts = find.byType(Text).evaluate().map((e) => (e.widget as Text).data).toList();
-    // ignore: avoid_print
-    print('APPS SAYFASI METİNLERİ: $texts');
     expect(find.text('İzin 5:00'), findsOneWidget);
     await t.tap(find.text('YouTube'));
     await t.pump(const Duration(milliseconds: 300));
