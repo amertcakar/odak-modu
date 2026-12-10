@@ -214,7 +214,7 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
   Widget _setup() {
     final sel = cfg['sel'] as List<String>;
     final ready = perms['acc'] == true && perms['notif'] == true;
-    final needPerm = !ready || perms['post'] != true || perms['battery'] != true;
+    final needPerm = perms.isNotEmpty && (!ready || perms['post'] != true || perms['battery'] != true);
     final dur = asInt(cfg['dur'], 50);
     return Scaffold(
       body: SafeArea(
@@ -347,10 +347,14 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
       );
     }
 
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Material(
+      color: kBg,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: kP2)),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
       padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-      decoration: BoxDecoration(color: kBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: kP2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Padding(
           padding: EdgeInsets.only(top: 6, bottom: 2),
@@ -367,6 +371,8 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
               style: TextStyle(color: kMu, fontSize: 12)),
         ),
       ]),
+      ),
+      ),
     );
   }
 
