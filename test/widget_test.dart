@@ -45,6 +45,7 @@ class Fake {
   Future<Object?> handle(MethodCall c) async {
     calls.add(c.method == 'open' ? 'open:${c.arguments}' : c.method);
     if (throwAll) throw PlatformException(code: 'X', message: 'çöktü');
+    if (c.method == 'start' && session != null) return false;
     switch (c.method) {
       case 'loadCfg':
         return cfg;
@@ -187,7 +188,12 @@ void main() {
     fake.session = Fake.active();
     await boot(t);
     await t.tap(find.text('İzin verilen uygulamalar'));
-    await t.pump(const Duration(milliseconds: 400));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    final texts = find.byType(Text).evaluate().map((e) => (e.widget as Text).data).toList();
+    // ignore: avoid_print
+    print('APPS SAYFASI METİNLERİ: $texts');
     expect(find.text('İzin 5:00'), findsOneWidget);
     await t.tap(find.text('YouTube'));
     await t.pump(const Duration(milliseconds: 300));
@@ -262,7 +268,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.enterText(find.byType(TextField), 'Uygulama 2999');
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('Uygulama 2999'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is Text && (w.data ?? '').contains('Uygulama 2999')), findsOneWidget);
     await t.tap(find.byType(Checkbox).first);
     await t.pump();
     await t.tap(find.text('15 dk'));

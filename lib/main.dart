@@ -194,10 +194,10 @@ class _RootState extends State<Root> with WidgetsBindingObserver {
     busy = true;
     try {
       await nat('start', jsonEncode(cfg));
+      await _poll();
     } finally {
       busy = false;
     }
-    await _poll();
     if (mounted) setState(() {});
   }
 
@@ -799,18 +799,24 @@ class ActivePage extends StatelessWidget {
                   btn('Molayı erken bitir', () async {
                     if (_busy) return;
                     _busy = true;
-                    await nat('endBreak');
-                    _busy = false;
-                    await onPoll();
+                    try {
+                      await nat('endBreak');
+                      await onPoll();
+                    } finally {
+                      _busy = false;
+                    }
                   }, outline: true)
                 else if (be)
                   (cr > 0
                       ? btn('Mola kullan · ${asInt(s['breakLenMin'])} dk${cr > 1 ? ' ($cr hak)' : ''}', () async {
                           if (_busy) return;
                           _busy = true;
-                          await nat('useBreak');
-                          _busy = false;
-                          await onPoll();
+                          try {
+                            await nat('useBreak');
+                            await onPoll();
+                          } finally {
+                            _busy = false;
+                          }
                         }, color: kTl)
                       : btn('Mola hakkına ${fmt(nc)}', null)),
                 const SizedBox(height: 10),
@@ -827,8 +833,14 @@ class ActivePage extends StatelessWidget {
                 ]),
                 const SizedBox(height: 22),
                 HoldButton(onDone: () async {
-                  await nat('end');
-                  await onPoll();
+                  if (_busy) return;
+                  _busy = true;
+                  try {
+                    await nat('end');
+                    await onPoll();
+                  } finally {
+                    _busy = false;
+                  }
                 }),
               ],
             ),
@@ -882,6 +894,7 @@ class HoldButton extends StatefulWidget {
 }
 
 class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateMixin {
+  Offset? down;
   late final AnimationController a = AnimationController(vsync: this, duration: const Duration(seconds: 3))
     ..addStatusListener((s) {
       if (s == AnimationStatus.completed) {
@@ -899,10 +912,26 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => a.forward(),
-      onTapUp: (_) => a.reverse(),
-      onTapCancel: () => a.reverse(),
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) {
+        down = e.position;
+        a.forward();
+      },
+      onPointerMove: (e) {
+        if (down != null && (e.position - down!).distance > 24) {
+          down = null;
+          a.reverse();
+        }
+      },
+      onPointerUp: (_) {
+        down = null;
+        a.reverse();
+      },
+      onPointerCancel: (_) {
+        down = null;
+        a.reverse();
+      },
       child: AnimatedBuilder(
         animation: a,
         builder: (_, __) => Container(
