@@ -69,8 +69,15 @@ shot ilk_acilis
 bc T_RESET
 sh_ input keyevent KEYCODE_HOME > /dev/null
 sleep 2
+# kabuğun bildirim gönderebilmesi için (Android 13+)
+sh_ pm grant com.android.shell android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
+DIALER=$(sh_ cmd package resolve-activity --brief -a android.intent.action.DIAL | tail -1 | tr -d '\r')
+echo "Arama uygulaması: $DIALER"
 
 section "Kurulum"
+PO=$(sh_ cmd notification post -t Deneme kurulumtag metin)
+if sh_ dumpsys notification --noredact | grep -q "kurulumtag"; then ok "Test bildirimi gönderilebiliyor"; else bad "Test bildirimi gönderilemiyor: $PO"; fi
+sh_ cmd notification cancel kurulumtag > /dev/null 2>&1
 if sh_ dumpsys accessibility | grep -q "OdakAccessibilityService"; then ok "Erişilebilirlik servisi bağlı"; else bad "Erişilebilirlik servisi bağlı değil"; fi
 if sh_ dumpsys notification | grep -q "OdakNotificationService"; then ok "Bildirim dinleyici bağlı"; else bad "Bildirim dinleyici bağlı değil"; fi
 expect_eq "Başlangıçta oturum yok" "$(jget .active)" "false"
@@ -89,9 +96,13 @@ expect_ours "Ana ekran tuşu sayaca döndürür"
 sh_ input keyevent KEYCODE_APP_SWITCH > /dev/null
 sleep 1
 expect_ours "Son uygulamalar tuşu sayaca döndürür"
-sh_ am start -a android.intent.action.DIAL > /dev/null
-sleep 2.5
-expect_top "dialer|telecom|contacts" "Telefon (arama ekranı) oturumda açık kalır"
+if echo "$DIALER" | grep -q "/"; then
+  sh_ am start -a android.intent.action.DIAL > /dev/null
+  sleep 2.5
+  expect_top "dialer|telecom|contacts|${DIALER%%/*}" "Telefon (arama ekranı) oturumda açık kalır"
+else
+  echo "- ⏭️ Emülatörde arama uygulaması yok, telefon testi atlandı" | tee -a "$REPORT"
+fi
 shot telefon_acik
 sh_ input keyevent KEYCODE_HOME > /dev/null
 expect_ours "Telefondan sonra ana ekran yine kilitli"

@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 
 class OdakAccessibilityService : AccessibilityService() {
 
@@ -72,14 +73,44 @@ class OdakAccessibilityService : AccessibilityService() {
         // Oturum sırasında Odak modu'nun ayar sayfalarına (kapatma, kaldırma, izin geri alma) girilmesin
         if (p in GUARD && !Engine.inBreak(s)) {
             val t = android.os.SystemClock.elapsedRealtime()
-            if (t - lastGuard < 400) return
-            lastGuard = t
-            val root = rootInActiveWindow ?: return
-            val hit = try { root.findAccessibilityNodeInfosByText("Odak modu").isNotEmpty() } catch (e: Exception) { false }
-            if (hit) {
-                performGlobalAction(GLOBAL_ACTION_BACK)
-                openSelf(force = true)
+            if (t - lastGuard < 400) {
+                // Sayfa yüklenmeye devam ediyor olabilir: kısa süre sonra bir kez daha bak
+                h.removeCallbacks(guardR)
+                h.postDelayed(guardR, 450)
+                return
             }
+            lastGuard = t
+            guardCheck()
+        }
+    }
+
+    private val guardR = Runnable {
+        val p = fg ?: return@Runnable
+        val s = Engine.session(applicationContext) ?: return@Runnable
+        if (p in GUARD && !Engine.inBreak(s)) {
+            lastGuard = android.os.SystemClock.elapsedRealtime()
+            guardCheck()
+        }
+    }
+
+    private fun guardCheck() {
+        val roots = mutableListOf<AccessibilityNodeInfo>()
+        rootInActiveWindow?.let { roots.add(it) }
+        try { windows?.forEach { w -> w.root?.let { roots.add(it) } } } catch (e: Exception) { }
+        var budget = 4000
+        fun has(n: AccessibilityNodeInfo?, depth: Int): Boolean {
+            if (n == null || depth > 40 || budget-- <= 0) return false
+            val t = (n.text?.toString() ?: "") + " " + (n.contentDescription?.toString() ?: "")
+            if (t.contains(GUARD_TEXT, ignoreCase = true)) return true
+            for (i in 0 until n.childCount) if (has(n.getChild(i), depth + 1)) return true
+            return false
+        }
+        val hit = roots.any { r ->
+            (try { r.findAccessibilityNodeInfosByText(GUARD_TEXT).isNotEmpty() } catch (e: Exception) { false }) || has(r, 0)
+        }
+        if (hit) {
+            performGlobalAction(GLOBAL_ACTION_BACK)
+            openSelf(force = true)
         }
     }
 
@@ -90,6 +121,7 @@ class OdakAccessibilityService : AccessibilityService() {
         if (!pm.isInteractive) return
         val p = fg ?: return
         if (Engine.exempt(c, p)) return
+        if (p in GUARD && !Engine.inBreak(s) && p !in Engine.sel(s)) guardCheck()
         if (!Engine.inBreak(s) && p in Engine.sel(s) && !(s.optBoolean("calls", true) && p in Engine.callPkgs)) {
             val left = Engine.allowLeft(s, p)
             if (left > 0) {
@@ -119,6 +151,7 @@ class OdakAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        const val GUARD_TEXT = "Odak modu"
         val GUARD = setOf(
             "com.android.settings", "com.google.android.packageinstaller", "com.android.packageinstaller",
             "com.google.android.permissioncontroller", "com.android.permissioncontroller",
