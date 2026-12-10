@@ -186,8 +186,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump();
     expect(fake.count('end'), 1);
-    expect(find.textContaining('Odak modunu başlat').evaluate().isNotEmpty || find.textContaining('Önce').evaluate().isNotEmpty,
-        isTrue);
+    expect(find.textContaining('Seçili uygulamalar kilitli'), findsOneWidget, reason: 'oturum bitince kurulum ekranına dönmeli');
     await shutdown(t);
   });
 

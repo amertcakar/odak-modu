@@ -902,6 +902,7 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
   late final AnimationController a = AnimationController(vsync: this, duration: const Duration(seconds: 3));
 
   void _press(Offset p) {
+    if (!mounted) return;
     down = p;
     timer?.cancel();
     final left = (3000 * (1 - a.value)).round();
@@ -910,6 +911,7 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
   }
 
   void _release() {
+    if (!mounted) return;
     down = null;
     timer?.cancel();
     timer = null;
@@ -917,6 +919,7 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
   }
 
   void _fire() {
+    if (!mounted) return;
     timer = null;
     down = null;
     HapticFeedback.heavyImpact();
