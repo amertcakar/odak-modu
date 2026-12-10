@@ -713,6 +713,9 @@ class AppsPage extends StatelessWidget {
 // ---------------- oturum ekranı (sayaç) ----------------
 bool _busy = false;
 
+@visibleForTesting
+bool get actionBusy => _busy;
+
 class ActivePage extends StatelessWidget {
   final ValueNotifier<Map> st;
   final ValueNotifier<List<AppInfo>> apps;

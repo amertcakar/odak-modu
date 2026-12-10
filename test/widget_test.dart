@@ -19,6 +19,7 @@ class Fake {
   dynamic garbage;
   bool throwAll = false;
   final calls = <String>[];
+  int starts = 0, breaks = 0;
 
   int count(String m) => calls.where((c) => c == m || c.startsWith('$m:')).length;
 
@@ -60,12 +61,15 @@ class Fake {
         if (garbage != null) return garbage;
         return session ?? {'active': false, 'statMin': 3, 'statN': 1, 'statBlk': 7};
       case 'start':
+        starts++;
         session = active();
         return true;
       case 'end':
         session = null;
         return true;
       case 'useBreak':
+        if (session == null || session!['inBreak'] == true || (session!['credits'] as int) < 1) return false;
+        breaks++;
         session = active(inBreak: true);
         return true;
       case 'endBreak':
@@ -131,7 +135,7 @@ void main() {
     await t.tap(f, warnIfMissed: false);
     await t.pump(const Duration(milliseconds: 100));
     await t.pump(const Duration(seconds: 1));
-    expect(fake.count('start'), 1);
+    expect(fake.starts, 1, reason: 'aynı anda iki oturum başlamamalı');
     expect(find.text('Odak'), findsOneWidget);
     expect(find.textContaining('Erken bitirmek'), findsOneWidget);
     final handled = await t.binding.handlePopRoute();
@@ -155,7 +159,7 @@ void main() {
     await t.tap(b, warnIfMissed: false);
     await t.pump(const Duration(seconds: 1));
     await t.pump();
-    expect(fake.count('useBreak'), 1);
+    expect(fake.breaks, 1, reason: 'tek mola kullanılmalı');
     expect(find.text('Mola, her şey açık'), findsOneWidget);
     expect(find.text('Molayı erken bitir'), findsOneWidget);
     await shutdown(t);
@@ -174,6 +178,9 @@ void main() {
     g = await t.startGesture(t.getCenter(h));
     for (var i = 0; i < 16; i++) {
       await t.pump(const Duration(milliseconds: 200));
+      final fb = find.byType(FractionallySizedBox).evaluate();
+      // ignore: avoid_print
+      print('BASILI ${i * 200}ms dolum=${fb.isEmpty ? '-' : (fb.first.widget as FractionallySizedBox).widthFactor} busy=$actionBusy calls=${fake.calls.where((c) => c != 'state').toList()}');
     }
     await g.up();
     await t.pump(const Duration(seconds: 1));
