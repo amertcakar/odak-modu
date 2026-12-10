@@ -32,6 +32,19 @@ class TestReceiver : BroadcastReceiver() {
                     s.put("vt", s.optLong("vt") + i.getLongExtra("ms", 0L))
                     Engine.save(ctx, s)
                 }
+                "odak.T_NOTIF" -> {
+                    val n = i.getIntExtra("n", 1)
+                    val r = mutableMapOf<String, Int>()
+                    for (k in 0 until n) {
+                        val res = OdakNotificationService.process(
+                            ctx, i.getStringExtra("pkg") ?: "com.android.shell", "Baslik $k", "metin $k",
+                            isCall = i.getBooleanExtra("call", false), ongoing = i.getBooleanExtra("ongoing", false),
+                            groupSummary = false
+                        )
+                        r[res.name] = (r[res.name] ?: 0) + 1
+                    }
+                    Log.i("ODAKTEST", "NOTIF " + r)
+                }
                 "odak.T_RESET" -> {
                     Engine.save(ctx, null)
                     Engine.prefs(ctx).edit().clear().apply()

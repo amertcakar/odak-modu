@@ -16,7 +16,6 @@ class OdakAccessibilityService : AccessibilityService() {
 
     private val h = Handler(Looper.getMainLooper())
     private var fg: String? = null
-    private var lastGuard = 0L
     private var lastOpen = 0L
 
     private val tickR = object : Runnable {
@@ -72,25 +71,23 @@ class OdakAccessibilityService : AccessibilityService() {
         }
         // Oturum sırasında Odak modu'nun ayar sayfalarına (kapatma, kaldırma, izin geri alma) girilmesin
         if (p in GUARD && !Engine.inBreak(s)) {
-            val t = android.os.SystemClock.elapsedRealtime()
-            if (t - lastGuard < 400) {
-                // Sayfa yüklenmeye devam ediyor olabilir: kısa süre sonra bir kez daha bak
-                h.removeCallbacks(guardR)
-                h.postDelayed(guardR, 450)
-                return
+            if (full) guardCheck()
+            // Sayfa geç yükleniyor olabilir: kısa süre sonra bir kez daha bak (birikmeden)
+            if (!guardPending) {
+                guardPending = true
+                h.postDelayed(guardR, 700)
             }
-            lastGuard = t
-            guardCheck()
         }
     }
 
+    private var guardPending = false
+    private var tickN = 0
+
     private val guardR = Runnable {
+        guardPending = false
         val p = fg ?: return@Runnable
         val s = Engine.session(applicationContext) ?: return@Runnable
-        if (p in GUARD && !Engine.inBreak(s)) {
-            lastGuard = android.os.SystemClock.elapsedRealtime()
-            guardCheck()
-        }
+        if (p in GUARD && !Engine.inBreak(s)) guardCheck()
     }
 
     private fun guardCheck() {
@@ -103,9 +100,9 @@ class OdakAccessibilityService : AccessibilityService() {
                 w.root?.let { r -> if (r.packageName?.toString() in GUARD) roots.add(r) }
             }
         } catch (e: Exception) { }
-        var budget = 4000
+        var budget = 300
         fun has(n: AccessibilityNodeInfo?, depth: Int): Boolean {
-            if (n == null || depth > 40 || budget-- <= 0) return false
+            if (n == null || depth > 25 || budget-- <= 0) return false
             val t = (n.text?.toString() ?: "") + " " + (n.contentDescription?.toString() ?: "")
             if (t.contains(GUARD_TEXT, ignoreCase = true)) return true
             for (i in 0 until n.childCount) if (has(n.getChild(i), depth + 1)) return true
@@ -127,7 +124,7 @@ class OdakAccessibilityService : AccessibilityService() {
         if (!pm.isInteractive) return
         val p = fg ?: return
         if (Engine.exempt(c, p)) return
-        if (p in GUARD && !Engine.inBreak(s) && p !in Engine.sel(s)) guardCheck()
+        if (p in GUARD && !Engine.inBreak(s) && p !in Engine.sel(s) && (tickN++ % 3 == 0)) guardCheck()
         if (!Engine.inBreak(s) && p in Engine.sel(s) && !(s.optBoolean("calls", true) && p in Engine.callPkgs)) {
             val left = Engine.allowLeft(s, p)
             if (left > 0) {
