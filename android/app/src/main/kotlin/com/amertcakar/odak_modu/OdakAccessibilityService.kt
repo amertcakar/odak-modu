@@ -94,9 +94,15 @@ class OdakAccessibilityService : AccessibilityService() {
     }
 
     private fun guardCheck() {
+        // Sadece korunan (ayar) uygulamasının penceresine bak; bildirim çubuğundaki
+        // "Odak modu" yazıları ya da başka pencereler yanlış alarm vermesin.
         val roots = mutableListOf<AccessibilityNodeInfo>()
-        rootInActiveWindow?.let { roots.add(it) }
-        try { windows?.forEach { w -> w.root?.let { roots.add(it) } } } catch (e: Exception) { }
+        rootInActiveWindow?.let { if (it.packageName?.toString() in GUARD) roots.add(it) }
+        try {
+            windows?.forEach { w ->
+                w.root?.let { r -> if (r.packageName?.toString() in GUARD) roots.add(r) }
+            }
+        } catch (e: Exception) { }
         var budget = 4000
         fun has(n: AccessibilityNodeInfo?, depth: Int): Boolean {
             if (n == null || depth > 40 || budget-- <= 0) return false

@@ -70,13 +70,20 @@ bc T_RESET
 sh_ input keyevent KEYCODE_HOME > /dev/null
 sleep 2
 # kabuğun bildirim gönderebilmesi için (Android 13+)
-sh_ pm grant com.android.shell android.permission.POST_NOTIFICATIONS > /dev/null 2>&1
+echo "izin: $(sh_ pm grant com.android.shell android.permission.POST_NOTIFICATIONS)"
+echo "appops: $(sh_ cmd appops set com.android.shell POST_NOTIFICATION allow)"
+sh_ dumpsys package com.android.shell | grep -i "POST_NOTIF" | head -3
 DIALER=$(sh_ cmd package resolve-activity --brief -a android.intent.action.DIAL | tail -1 | tr -d '\r')
 echo "Arama uygulaması: $DIALER"
 
 section "Kurulum"
 PO=$(sh_ cmd notification post -t Deneme kurulumtag metin)
-if sh_ dumpsys notification --noredact | grep -q "kurulumtag"; then ok "Test bildirimi gönderilebiliyor"; else bad "Test bildirimi gönderilemiyor: $PO"; fi
+sleep 1
+if sh_ dumpsys notification --noredact | grep -q "kurulumtag"; then ok "Test bildirimi gönderilebiliyor"; else
+  bad "Test bildirimi gönderilemiyor: $PO"
+  echo "--- tanı ---"; sh_ dumpsys notification --noredact | grep -iE "shell|NotificationRecord" | head -20
+  adb logcat -d | grep -iE "notification|shell" | grep -iE "denied|block|not allowed|suppress|fail" | tail -20
+fi
 sh_ cmd notification cancel kurulumtag > /dev/null 2>&1
 if sh_ dumpsys accessibility | grep -q "OdakAccessibilityService"; then ok "Erişilebilirlik servisi bağlı"; else bad "Erişilebilirlik servisi bağlı değil"; fi
 if sh_ dumpsys notification | grep -q "OdakNotificationService"; then ok "Bildirim dinleyici bağlı"; else bad "Bildirim dinleyici bağlı değil"; fi
