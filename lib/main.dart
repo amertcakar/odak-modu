@@ -898,17 +898,35 @@ class HoldButton extends StatefulWidget {
 
 class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateMixin {
   Offset? down;
-  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(seconds: 3))
-    ..addStatusListener((s) {
-      if (s == AnimationStatus.completed) {
-        HapticFeedback.heavyImpact();
-        a.reset();
-        widget.onDone();
-      }
-    });
+  Timer? timer;
+  late final AnimationController a = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+
+  void _press(Offset p) {
+    down = p;
+    timer?.cancel();
+    final left = (3000 * (1 - a.value)).round();
+    timer = Timer(Duration(milliseconds: math.max(1, left)), _fire);
+    a.forward();
+  }
+
+  void _release() {
+    down = null;
+    timer?.cancel();
+    timer = null;
+    a.reverse();
+  }
+
+  void _fire() {
+    timer = null;
+    down = null;
+    HapticFeedback.heavyImpact();
+    a.value = 0;
+    widget.onDone();
+  }
 
   @override
   void dispose() {
+    timer?.cancel();
     a.dispose();
     super.dispose();
   }
@@ -917,24 +935,12 @@ class _HoldButtonState extends State<HoldButton> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (e) {
-        down = e.position;
-        a.forward();
-      },
+      onPointerDown: (e) => _press(e.position),
       onPointerMove: (e) {
-        if (down != null && (e.position - down!).distance > 24) {
-          down = null;
-          a.reverse();
-        }
+        if (down != null && (e.position - down!).distance > 24) _release();
       },
-      onPointerUp: (_) {
-        down = null;
-        a.reverse();
-      },
-      onPointerCancel: (_) {
-        down = null;
-        a.reverse();
-      },
+      onPointerUp: (_) => _release(),
+      onPointerCancel: (_) => _release(),
       child: AnimatedBuilder(
         animation: a,
         builder: (_, __) => Container(
